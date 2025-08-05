@@ -1,7 +1,7 @@
 
 import glob
 import os
-
+from threading import Thread
 import cv2
 import time
 from emailing import send_email
@@ -39,7 +39,7 @@ while True:
     contours, check = cv2.findContours(dil_frame, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     for contour in contours:
-        if cv2.contourArea(contour) < 8000: # so it means that if object too small then just ignore that and continue
+        if cv2.contourArea(contour) < 5000: # so it means that if object too small then just ignore that and continue
             continue
         x, y, w, h = cv2.boundingRect(contour)
         rectangle = cv2.rectangle(frame, (x,y), (x+w, y+h), (0,253,0),3)
@@ -55,8 +55,14 @@ while True:
     status_list = status_list[-2:]
 
     if status_list[0] == 1 and status_list[1] == 0:
-        send_email(image_with_object)
-        clean_folder()
+        email_thread = Thread(target=send_email, args=(image_with_object,))
+        email_thread.daemon = True
+        clean_thread = Thread(target=clean_folder())
+        clean_thread.daemon = True
+
+        email_thread.start()
+
+
 
     print(status_list)
 
@@ -67,3 +73,5 @@ while True:
         break
 
 video.release()
+
+clean_thread.start()
